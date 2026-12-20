@@ -19,7 +19,7 @@ import {
   getCurrentTierInfo,
   sortTiers,
 } from '../utils/finance';
-import { ModeBadge } from '../components/StatusBadge';
+import { FreezeRiskBadge, ModeBadge } from '../components/StatusBadge';
 
 export const GroupBuyPage: React.FC = () => {
   const { store, addDemoBuyer, createReservation, setActiveTab, showToast } = useAylo();
@@ -128,6 +128,16 @@ export const GroupBuyPage: React.FC = () => {
                       -{info.unlockedDiscountPct}%
                     </span>
                   )}
+                </div>
+
+                {/* Live ML Freeze Risk Badge (with offline days-sitting fallback) */}
+                <div className="mt-3">
+                  <FreezeRiskBadge
+                    category={campaign.category || campaign.name}
+                    oddiyNarx={campaign.oddiyNarx}
+                    yotganKun={campaign.yotganKun}
+                    compact
+                  />
                 </div>
 
                 {/* Price Block */}

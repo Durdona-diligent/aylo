@@ -20,7 +20,7 @@ import {
   formatSom,
   validateDealTiers,
 } from '../utils/finance';
-import { FreezeRiskPlaceholder, HealthBadge } from '../components/StatusBadge';
+import { FreezeRiskBadge, HealthBadge } from '../components/StatusBadge';
 
 const DEFAULT_NEW_TIERS: DiscountTier[] = [
   { minBuyers: 5, price: 220_000 },
@@ -573,8 +573,13 @@ export const CreateDealPage: React.FC = () => {
               </span>
             </div>
 
-            {/* Clean ML Placeholder */}
-            <FreezeRiskPlaceholder />
+            {/* Live ML Freeze Risk Badge (with offline days-sitting fallback) */}
+            <FreezeRiskBadge
+              category={category || name}
+              oddiyNarx={oddiyNarx}
+              yotganKun={yotganKun}
+              debounceMs={300}
+            />
 
             <div className="space-y-3 rounded-xl bg-slate-50 p-4">
               <div className="flex items-center justify-between text-xs">
