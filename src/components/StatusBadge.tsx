@@ -136,7 +136,7 @@ export const FreezeRiskBadge: React.FC<FreezeRiskBadgeProps> = ({
           container: 'border-amber-200 bg-amber-50/70',
           dot: 'bg-[#F59E0B]',
           pill: 'border-amber-200 bg-white text-amber-800',
-          label: "O'rtacha xavf",
+          label: 'O‘rta xavf',
         }
       : {
           container: 'border-red-200 bg-red-50/70',
@@ -147,7 +147,7 @@ export const FreezeRiskBadge: React.FC<FreezeRiskBadgeProps> = ({
 
   const pillText =
     result.source === 'ml' && result.freezeRiskPct !== null
-      ? `${result.freezeRiskPct.toFixed(1)}% • ${getRecommendedModeLabel(result.recommendedMode)}`
+      ? `Baho ${result.freezeRiskPct.toFixed(1)}/100 • ${getRecommendedModeLabel(result.recommendedMode)}`
       : `${toneStyles.label} (${yotganKun} kun)`;
 
   if (compact) {
@@ -159,7 +159,7 @@ export const FreezeRiskBadge: React.FC<FreezeRiskBadgeProps> = ({
         >
           <div className="flex items-center gap-1.5">
             <span className={`h-2 w-2 shrink-0 rounded-full ${toneStyles.dot}`} />
-            <span className="text-[11px] font-semibold text-slate-700">Muzlash xavfi</span>
+            <span className="text-[11px] font-semibold text-slate-700">Muzlash xavfi bahosi</span>
           </div>
           <span
             className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tabular-nums ${toneStyles.pill}`}
@@ -183,7 +183,7 @@ export const FreezeRiskBadge: React.FC<FreezeRiskBadgeProps> = ({
         <div className="flex items-center gap-2">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${toneStyles.dot}`} />
           <span className="text-xs font-semibold tracking-wide text-slate-800">
-            Muzlash xavfi
+            Muzlash xavfi bahosi
           </span>
         </div>
         <span
@@ -194,10 +194,13 @@ export const FreezeRiskBadge: React.FC<FreezeRiskBadgeProps> = ({
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-600">
         <span className="truncate">{result.note}</span>
-        {!loading && result.source === 'ml' && (
-          <span className="shrink-0 font-semibold text-slate-500">{result.recommendedMode}</span>
-        )}
       </div>
+      {!loading && result.source === 'ml' && (
+        <p className="mt-1.5 text-[11px] leading-snug text-slate-500">
+          Bu model bahosi (0–100), kalibrlangan ehtimollik emas. DEMO model tashqi ma'lumotda
+          o‘qitilgan va mahalliy do‘kon ma'lumotida hali tekshirilmagan.
+        </p>
+      )}
     </div>
   );
 };

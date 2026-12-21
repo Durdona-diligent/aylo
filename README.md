@@ -1,3 +1,5 @@
+<img src="public/brand/aylo-full-light-bg.png" alt="Aylo" width="160">
+
 # AYLO — Smart Inventory Cash Recovery (Team Fynora)
 
 **AYLO** helps local apparel shops (e.g., Xonqa, Urganch) unlock frozen working capital tied up in slow-moving stock through group-buy pickup deals—with **zero upfront ad spend** and **in-store cash checkout** (no online payments).
@@ -68,3 +70,19 @@ npm run build
 ```
 
 *Built by Team Fynora.*
+
+
+## Yangilanishlar (hackathon oldi)
+
+- **Terminologiya:** «Sof foyda» → **Yalpi foyda** (sotuv tushumi − tannarx; ijara/soliq ayirilmagan). Ustama foizi va yalpi foyda marjasi ajratildi (`calcMarkupPct`, `calcGrossMarginPct`).
+- **Muzlash xavfi bahosi:** model natijasi kalibrlangan ehtimollik emas, 0–100 baho sifatida ko‘rsatiladi; DEMO modeli mahalliy do‘kon ma'lumotida tekshirilmagani aytiladi.
+- **Zarar ogohlantirishi:** tannarxdan past narx (Naqd pul ochish, 95%) uchun birlikka va jami zarar ko‘rsatiladi; saqlashdan oldin tasdiqlash oynasi (`calcLiquidationLoss`).
+- **AI tahlil sahifasi** (`src/pages/AiAnalysisPage.tsx`) va Bosh sahifada **AYLO tavsiyasi** (`src/utils/aiAnalysis.ts`).
+- **Hisobotlar sahifasi** (`src/pages/ReportsPage.tsx`, `src/utils/reports.ts`): savdo natijalari, aksiya funnel’i, xavf/toifa bo‘yicha muzlagan mablag‘, aksiyalar samaradorligi, band kodlari CSV eksporti.
+- **Testlar:** `npm test` (16 ta hisob-kitob testi, `tests/finance.test.ts`).
+
+## Yakuniy bosqich
+
+Ishga tushirish: `npm ci`, `npm run dev`. Test: `npm test`. Build: `npm run build`.
+Qo‘shildi: do‘kon sozlamalari, reklama matni, Excel/PDF hisobot.
+Cheklovlar: ma’lumot brauzerda saqlanadi, Telegram bot integratsiyasi yo‘q, hisobot yalpi foydani ko‘rsatadi.

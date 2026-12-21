@@ -6,13 +6,17 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "rolldown tests/finance.test.ts -f esm --platform node -d .test-build && node --test .test-build/finance.test.js && rolldown tests/stage2.test.ts -f esm --platform node -d .test-build && node --test .test-build/stage2.test.js && rolldown tests/stage3.test.ts -f esm --platform node -d .test-build/s3 && node --test .test-build/s3/stage3.test.js"
   },
   "dependencies": {
+    "jspdf": "^4.0.0",
     "lucide-react": "^1.94.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.3"
+    "read-excel-file": "^5.8.5",
+    "recharts": "^3.11.3",
+    "write-excel-file": "^2.3.10"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",

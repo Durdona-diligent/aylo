@@ -8,6 +8,7 @@ import {
   Trash2,
   CheckCircle2,
   ArrowRight,
+  X,
 } from 'lucide-react';
 import { useAylo } from '../context/AyloContext';
 import type { DealMode, DiscountTier } from '../types/aylo';
@@ -15,6 +16,10 @@ import {
   calcDealProjection,
   calcDiscountPct,
   calcFrozenCash,
+  calcGrossMarginPct,
+  calcMarkupPct,
+  calcLiquidationLoss,
+  sortTiers,
   DEFAULT_MIN_MARGIN_PCT,
   formatSignedSom,
   formatSom,
@@ -46,10 +51,12 @@ export const CreateDealPage: React.FC = () => {
   const [oddiyNarx, setOddiyNarx] = useState(300_000);
   const [qoldiqSoni, setQoldiqSoni] = useState(30);
   const [yotganKun, setYotganKun] = useState(45);
-  const [minMarginPct, setMinMarginPct] = useState(DEFAULT_MIN_MARGIN_PCT);
+  const [minMarginPct, setMinMarginPct] = useState(useAylo().store.settings?.minMarkup ?? DEFAULT_MIN_MARGIN_PCT);
   const [mode, setMode] = useState<DealMode>('foyda');
   const [tiers, setTiers] = useState<DiscountTier[]>(DEFAULT_NEW_TIERS);
   const [isActive, setIsActive] = useState(true);
+  const [showLossConfirm, setShowLossConfirm] = useState(false);
+  const [lossAcknowledged, setLossAcknowledged] = useState(false);
 
   const loadCampaignIntoForm = (campaignId: string) => {
     setSelectedId(campaignId);
@@ -62,7 +69,7 @@ export const CreateDealPage: React.FC = () => {
       setOddiyNarx(300_000);
       setQoldiqSoni(20);
       setYotganKun(45);
-      setMinMarginPct(DEFAULT_MIN_MARGIN_PCT);
+      setMinMarginPct(store.settings?.minMarkup ?? DEFAULT_MIN_MARGIN_PCT);
       setMode('foyda');
       setTiers([
         { minBuyers: 5, price: 240_000 },
@@ -119,6 +126,17 @@ export const CreateDealPage: React.FC = () => {
     [tannarx, qoldiqSoni, tiers]
   );
 
+  const liquidation = useMemo(
+    () => calcLiquidationLoss({ tannarx, qoldiqSoni, tiers }),
+    [tannarx, qoldiqSoni, tiers]
+  );
+
+  const topTier = useMemo(() => {
+    const valid = sortTiers(tiers).filter((t) => t.minBuyers > 0 && t.price > 0);
+    return valid.length ? valid[valid.length - 1] : null;
+  }, [tiers]);
+  const topPricePerUnitProfit = topTier ? topTier.price - tannarx : 0;
+
   const frozenTotal = calcFrozenCash(qoldiqSoni, tannarx);
   const currentFloor =
     mode === 'foyda' ? validation.profitFloor : validation.cashRescueFloor;
@@ -148,6 +166,17 @@ export const CreateDealPage: React.FC = () => {
     e.preventDefault();
     if (validation.hasBlockingErrors || !name.trim()) return;
 
+    // Zarar bilan sotish jimgina ruxsat etilmaydi: avval aniq tasdiq so'raladi.
+    if (liquidation.hasLoss) {
+      setLossAcknowledged(false);
+      setShowLossConfirm(true);
+      return;
+    }
+    persistCampaign();
+  };
+
+  const persistCampaign = () => {
+    setShowLossConfirm(false);
     saveCampaign({
       existingId: selectedId !== 'new' ? selectedId : undefined,
       name,
@@ -424,7 +453,7 @@ export const CreateDealPage: React.FC = () => {
             <div className="mt-4 flex flex-col gap-3 rounded-xl bg-slate-50 p-3.5 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <label className="text-xs font-semibold text-slate-700">
-                  Minimal ustama foizi (minMargin%)
+                  Minimal ustama foizi (tannarxga nisbatan)
                 </label>
                 <p className="text-[11px] text-slate-500">
                   Foyda rejimida narx bundan pastga tusha olmaydi
@@ -519,6 +548,7 @@ export const CreateDealPage: React.FC = () => {
                           -{discountPct}%
                         </span>
                         <span
+                          title="Ustama foizi: (narx − tannarx) / tannarx"
                           className={`rounded-lg px-2 py-1 text-xs font-bold tabular-nums ${
                             tierVal.marginPct < 0
                               ? 'bg-red-100 text-red-700'
@@ -528,7 +558,7 @@ export const CreateDealPage: React.FC = () => {
                           }`}
                         >
                           {tierVal.marginPct >= 0 ? '+' : ''}
-                          {tierVal.marginPct}%
+                          {tierVal.marginPct}% ustama
                         </span>
                         {tiers.length > 1 && (
                           <button
@@ -602,6 +632,90 @@ export const CreateDealPage: React.FC = () => {
               </div>
             </div>
 
+            {/* Narx himoyasi paneli */}
+            <div
+              className={`rounded-xl border p-4 ${
+                liquidation.hasLoss ? 'border-red-300 bg-red-50/60' : 'border-slate-200 bg-white'
+              }`}
+            >
+              <div className="flex items-center gap-2">
+                <ShieldCheck
+                  className={`h-4 w-4 ${liquidation.hasLoss ? 'text-red-600' : 'text-[#10B981]'}`}
+                />
+                <h3 className="text-sm font-bold text-[#0F172A]">Narx himoyasi</h3>
+              </div>
+              <dl className="mt-3 space-y-1.5 text-xs">
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Tovar tannarxi</dt>
+                  <dd className="font-bold tabular-nums text-[#0F172A]">{formatSom(tannarx)}</dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">
+                    Minimal himoyalangan narx (+{minMarginPct}% ustama)
+                  </dt>
+                  <dd className="font-bold tabular-nums text-[#0F172A]">
+                    {formatSom(validation.profitFloor)}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Tavsiya etilgan aksiya narxi (maqsad)</dt>
+                  <dd className="font-bold tabular-nums text-[#0F172A]">
+                    {topTier ? formatSom(topTier.price) : '—'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Birlikka yalpi foyda</dt>
+                  <dd
+                    className={`font-bold tabular-nums ${
+                      topPricePerUnitProfit < 0 ? 'text-red-600' : 'text-emerald-700'
+                    }`}
+                  >
+                    {topTier ? formatSignedSom(topPricePerUnitProfit) : '—'}
+                  </dd>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <dt className="text-slate-500">Kutilayotgan jami yalpi foyda</dt>
+                  <dd
+                    className={`font-bold tabular-nums ${
+                      projection.projectedProfit < 0 ? 'text-red-600' : 'text-emerald-700'
+                    }`}
+                  >
+                    {formatSignedSom(projection.projectedProfit)}
+                  </dd>
+                </div>
+                {topTier && (
+                  <div className="flex justify-between gap-3 border-t border-slate-100 pt-1.5 text-[11px]">
+                    <dt className="text-slate-400">Ustama / yalpi foyda marjasi</dt>
+                    <dd className="tabular-nums text-slate-500">
+                      {calcMarkupPct(topTier.price, tannarx)}% /{' '}
+                      {calcGrossMarginPct(topTier.price, tannarx)}%
+                    </dd>
+                  </div>
+                )}
+              </dl>
+
+              {liquidation.hasLoss && (
+                <div className="mt-3 rounded-lg border border-red-200 bg-white p-3 text-xs text-red-800">
+                  <p className="flex items-center gap-1.5 font-bold">
+                    <AlertTriangle className="h-4 w-4 shrink-0" />
+                    Diqqat: narx tannarxdan past — bu zarar bilan sotish!
+                  </p>
+                  <ul className="mt-2 space-y-1 tabular-nums">
+                    {liquidation.tierLosses.map((t) => (
+                      <li key={t.minBuyers}>
+                        {t.minBuyers}+ xaridor: {formatSom(t.price)} → birlikka{' '}
+                        <strong>−{formatSom(t.lossPerUnit)}</strong> ({t.lossPct}% zarar)
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="mt-2 font-semibold tabular-nums">
+                    Maqsadli guruh ({liquidation.targetQty} dona) bo'yicha kutilayotgan yalpi zarar:{' '}
+                    {formatSom(liquidation.expectedGrossLoss)}
+                  </p>
+                </div>
+              )}
+            </div>
+
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
               <div className="rounded-xl border border-emerald-200 bg-emerald-50/60 p-4">
                 <p className="text-xs font-medium text-emerald-800">
@@ -614,7 +728,7 @@ export const CreateDealPage: React.FC = () => {
 
               <div className="rounded-xl border border-slate-200 bg-white p-4">
                 <p className="text-xs font-medium text-slate-500">
-                  Kutilayotgan sof foyda / zarar
+                  Kutilayotgan yalpi foyda / zarar
                 </p>
                 <p
                   className={`mt-1 text-2xl font-extrabold tabular-nums ${
@@ -672,6 +786,14 @@ export const CreateDealPage: React.FC = () => {
                   yoki qiymatlar noto'g'ri.
                 </span>
               </div>
+            ) : liquidation.hasLoss ? (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-semibold text-amber-900">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#F59E0B]" />
+                <span>
+                  Narx ruxsat etilgan chegara ichida, lekin tannarxdan past. Saqlashdan oldin zarar
+                  tasdiqlanadi.
+                </span>
+              </div>
             ) : (
               <div className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-xs font-semibold text-emerald-800">
                 <CheckCircle2 className="h-4 w-4 shrink-0 text-[#10B981]" />
@@ -684,12 +806,109 @@ export const CreateDealPage: React.FC = () => {
               disabled={validation.hasBlockingErrors || !name.trim()}
               className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0F172A] px-4 py-3 text-sm font-bold text-white transition hover:bg-[#1E293B] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
             >
-              <span>Aksiyani saqlash va Guruhga chiqarish</span>
+              <span>
+                {liquidation.hasLoss
+                  ? 'Zarar bilan saqlash (tasdiq so‘raladi)'
+                  : 'Aksiyani saqlash va Guruhga chiqarish'}
+              </span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>
         </div>
       </div>
+
+      {showLossConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-end justify-center bg-[#0F172A]/60 p-4 sm:items-center"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="loss-confirm-title"
+        >
+          <div className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl sm:p-6">
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-red-50 text-red-600">
+                  <AlertTriangle className="h-5 w-5" />
+                </span>
+                <h2 id="loss-confirm-title" className="text-base font-extrabold text-[#0F172A]">
+                  Zarar bilan sotishni tasdiqlang
+                </h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLossConfirm(false)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+                aria-label="Yopish"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="mt-3 text-sm text-slate-600">
+              Bu aksiya narxi tannarxdan past. Har bir sotuvda do'kon pul yo'qotadi, lekin muzlagan
+              mablag' naqd pulga aylanadi.
+            </p>
+
+            <dl className="mt-4 space-y-2 rounded-xl bg-slate-50 p-4 text-sm tabular-nums">
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Tannarx</dt>
+                <dd className="font-bold text-[#0F172A]">{formatSom(tannarx)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Eng past aksiya narxi</dt>
+                <dd className="font-bold text-[#0F172A]">{formatSom(liquidation.worstPrice)}</dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Birlikka zarar</dt>
+                <dd className="font-bold text-red-600">
+                  −{formatSom(liquidation.worstLossPerUnit)}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-3">
+                <dt className="text-slate-500">Maqsadli guruh</dt>
+                <dd className="font-bold text-[#0F172A]">{liquidation.targetQty} dona</dd>
+              </div>
+              <div className="flex justify-between gap-3 border-t border-slate-200 pt-2">
+                <dt className="font-semibold text-slate-700">Kutilayotgan yalpi zarar</dt>
+                <dd className="font-extrabold text-red-600">
+                  −{formatSom(liquidation.expectedGrossLoss)}
+                </dd>
+              </div>
+            </dl>
+
+            <label className="mt-4 flex items-start gap-2.5 text-xs font-medium text-slate-700">
+              <input
+                type="checkbox"
+                checked={lossAcknowledged}
+                onChange={(e) => setLossAcknowledged(e.target.checked)}
+                className="mt-0.5 h-4 w-4 rounded accent-[#EF4444]"
+              />
+              <span>
+                Tushundim: bu ongli ravishda zarar bilan sotiladigan aksiya. Zarar miqdorini
+                ko'rdim va rozi bo'ldim.
+              </span>
+            </label>
+
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <button
+                type="button"
+                onClick={() => setShowLossConfirm(false)}
+                className="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              >
+                Narxni tuzatish
+              </button>
+              <button
+                type="button"
+                disabled={!lossAcknowledged}
+                onClick={persistCampaign}
+                className="rounded-xl bg-[#EF4444] px-4 py-2.5 text-sm font-bold text-white transition hover:bg-red-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
+              >
+                Zarar bilan saqlash
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </form>
   );
 };

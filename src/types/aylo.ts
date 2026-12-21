@@ -4,7 +4,7 @@ export type HealthStatus = 'fast' | 'slow' | 'frozen';
 
 export type ReservationStatus = 'kutilmoqda' | 'sotildi' | 'kelmadi';
 
-export type NavTab = 'dashboard' | 'create' | 'group' | 'codes';
+export type NavTab = 'dashboard' | 'products' | 'prices' | 'sales' | 'import' | 'settings' | 'ads' | 'ai' | 'create' | 'group' | 'codes' | 'reports';
 
 export interface DiscountTier {
   minBuyers: number;
@@ -27,6 +27,8 @@ export interface Campaign {
   joinedBuyers: number;
   isActive: boolean;
   createdAt: string;
+  kelganSana?: string;
+  tavsif?: string;
 }
 
 export interface PickupReservation {
@@ -40,9 +42,16 @@ export interface PickupReservation {
   status: ReservationStatus;
   createdAt: string;
   expiresLabel: string;
+  soldAt?: string;
+  expiresAt?: string;
+}
+
+export interface ShopSettings {
+  name: string; address: string; category: string; minMarkup: number; hours: number; cashTarget: number; currency: 'UZS';
 }
 
 export interface AyloStore {
+  settings?: ShopSettings;
   cashGoal: number;
   campaigns: Campaign[];
   reservations: PickupReservation[];

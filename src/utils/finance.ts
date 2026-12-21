@@ -127,9 +127,80 @@ export function calcCashRescueFloorPrice(tannarx: number): number {
   return Math.round(tannarx * CASH_RESCUE_MULTIPLIER);
 }
 
-export function calcMarginPct(price: number, tannarx: number): number {
+/**
+ * Ustama foizi (markup) = (narx - tannarx) / tannarx * 100.
+ * Bu YALPI FOYDA MARJASI emas — marja sotuv narxiga nisbatan olinadi (calcGrossMarginPct).
+ */
+export function calcMarkupPct(price: number, tannarx: number): number {
   if (tannarx <= 0) return 0;
   return Math.round(((price - tannarx) / tannarx) * 1000) / 10;
+}
+
+/** Eski nom (ustama foizi) — orqaga moslik uchun saqlangan. */
+export const calcMarginPct = calcMarkupPct;
+
+/**
+ * Yalpi foyda marjasi = (narx - tannarx) / narx * 100 (sotuv tushumiga nisbatan).
+ */
+export function calcGrossMarginPct(price: number, tannarx: number): number {
+  if (price <= 0) return 0;
+  return Math.round(((price - tannarx) / price) * 1000) / 10;
+}
+
+export interface LiquidationTierLoss {
+  minBuyers: number;
+  price: number;
+  lossPerUnit: number;
+  lossPct: number;
+}
+
+export interface LiquidationSummary {
+  hasLoss: boolean;
+  tierLosses: LiquidationTierLoss[];
+  /** Eng past narxli bosqich (maqsadli guruh) bo'yicha */
+  worstPrice: number;
+  worstLossPerUnit: number;
+  targetQty: number;
+  expectedGrossLoss: number;
+  /** Zaxiraning hammasi shu narxda sotilsa */
+  fullStockLoss: number;
+}
+
+/**
+ * Tannarxdan past narxli bosqichlar bo'yicha aniq zarar hisobi (deterministik).
+ * Misol: tannarx 160 000, narx 152 000, 20 dona -> birlikka 8 000, jami 160 000 zarar.
+ */
+export function calcLiquidationLoss(params: {
+  tannarx: number;
+  qoldiqSoni: number;
+  tiers: DiscountTier[];
+}): LiquidationSummary {
+  const { tannarx, qoldiqSoni } = params;
+  const valid = sortTiers(params.tiers).filter((t) => t.minBuyers > 0 && t.price > 0);
+  const tierLosses: LiquidationTierLoss[] = valid
+    .filter((t) => tannarx > 0 && t.price < tannarx)
+    .map((t) => ({
+      minBuyers: t.minBuyers,
+      price: t.price,
+      lossPerUnit: Math.round(tannarx) - Math.round(t.price),
+      lossPct: Math.round(((tannarx - t.price) / tannarx) * 1000) / 10,
+    }));
+
+  const top = valid[valid.length - 1];
+  const topLoss = top && tannarx > 0 ? Math.max(0, Math.round(tannarx) - Math.round(top.price)) : 0;
+  const targetQty = top ? Math.max(0, Math.min(top.minBuyers, Math.round(qoldiqSoni))) : 0;
+  const worstPrice = valid.length ? Math.min(...valid.map((t) => t.price)) : 0;
+  const worstLossPerUnit = tannarx > 0 ? Math.max(0, Math.round(tannarx) - Math.round(worstPrice)) : 0;
+
+  return {
+    hasLoss: tierLosses.length > 0,
+    tierLosses,
+    worstPrice,
+    worstLossPerUnit,
+    targetQty,
+    expectedGrossLoss: topLoss * targetQty,
+    fullStockLoss: worstLossPerUnit * Math.max(0, Math.round(qoldiqSoni)),
+  };
 }
 
 export function calcDiscountPct(price: number, oddiyNarx: number): number {
@@ -164,7 +235,7 @@ export function validateDealTiers(params: {
     const aboveRegularPrice = oddiyNarx > 0 && tier.price > oddiyNarx;
     const belowProfitFloor = tannarx > 0 && tier.price < profitFloor;
     const belowCashRescueFloor = tannarx > 0 && tier.price < cashRescueFloor;
-    const marginPct = calcMarginPct(tier.price, tannarx);
+    const marginPct = calcMarkupPct(tier.price, tannarx);
 
     let errorMessage: string | null = null;
     let cautionMessage: string | null = null;
@@ -320,7 +391,9 @@ export function calcDealProjection(params: {
 export interface DashboardKPIs {
   muzlaganPul: number;
   qaytganNaqd: number;
-  sofFoyda: number;
+  yalpiFoyda: number;
+  /** Yalpi foyda marjasi = yalpi foyda / sotuv tushumi * 100 (sotuv bo'lmasa null) */
+  yalpiMarjaPct: number | null;
   reklamaXarajati: number;
   totalUnitsLeft: number;
   soldCount: number;
@@ -343,7 +416,7 @@ export function calcDashboardKPIs(
   ).length;
 
   let qaytganNaqd = 0;
-  let sofFoyda = 0;
+  let yalpiFoyda = 0;
   let soldCount = 0;
   let pendingCount = 0;
   let cancelledCount = 0;
@@ -351,7 +424,7 @@ export function calcDashboardKPIs(
   for (const res of reservations) {
     if (res.status === 'sotildi') {
       qaytganNaqd += res.price;
-      sofFoyda += calcReservationProfit(res.price, res.tannarx);
+      yalpiFoyda += calcReservationProfit(res.price, res.tannarx);
       soldCount += 1;
     } else if (res.status === 'kutilmoqda') {
       pendingCount += 1;
@@ -363,7 +436,8 @@ export function calcDashboardKPIs(
   return {
     muzlaganPul,
     qaytganNaqd,
-    sofFoyda,
+    yalpiFoyda,
+    yalpiMarjaPct: qaytganNaqd > 0 ? Math.round((yalpiFoyda / qaytganNaqd) * 1000) / 10 : null,
     reklamaXarajati: 0, // AYLO charges zero upfront ad spend
     totalUnitsLeft,
     soldCount,

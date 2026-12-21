@@ -82,14 +82,14 @@ export const PickupCodesPage: React.FC = () => {
         </div>
         <div className="rounded-2xl border border-slate-200/80 bg-white px-4 py-3.5 shadow-xs">
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-            Sof foyda
+            Yalpi foyda
           </p>
           <p
             className={`mt-1 text-lg font-extrabold tabular-nums ${
-              kpis.sofFoyda < 0 ? 'text-red-600' : 'text-[#0F172A]'
+              kpis.yalpiFoyda < 0 ? 'text-red-600' : 'text-[#0F172A]'
             }`}
           >
-            {formatSignedSom(kpis.sofFoyda)}
+            {formatSignedSom(kpis.yalpiFoyda)}
           </p>
         </div>
       </div>

@@ -1,9 +1,16 @@
 import React from 'react';
 import {
+  BarChart3,
+  Package,
+  Tag,
+  Megaphone,
+  Settings,
+  History,
+  Upload,
+  BrainCircuit,
   CheckCircle2,
   LayoutDashboard,
   PlusCircle,
-  RotateCcw,
   TicketCheck,
   Users,
   X,
@@ -23,42 +30,40 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Bosh sahifa', shortLabel: 'Bosh', icon: LayoutDashboard },
+  { id: 'products', label: 'Tovarlar', shortLabel: 'Tovar', icon: Package },
+  { id: 'ai', label: 'AI tahlil', shortLabel: 'AI', icon: BrainCircuit },
   { id: 'create', label: 'Aksiya yaratish', shortLabel: 'Aksiya', icon: PlusCircle },
-  { id: 'group', label: 'Guruh sahifasi', shortLabel: 'Guruh', icon: Users },
-  { id: 'codes', label: 'Kodlar va yakun', shortLabel: 'Kodlar', icon: TicketCheck },
+  { id: 'group', label: 'Guruh savdosi', shortLabel: 'Guruh', icon: Users },
+  { id: 'codes', label: 'Buyurtmalar', shortLabel: 'Buyurtma', icon: TicketCheck },
+  { id: 'prices', label: 'Narx tavsiyalari', shortLabel: 'Narx', icon: Tag },
+  { id: 'sales', label: 'Sotuv tarixi', shortLabel: 'Sotuv', icon: History },
+  { id: 'import', label: 'Import qilish', shortLabel: 'Import', icon: Upload },
+  { id: 'ads', label: 'Reklama matni', shortLabel: 'Reklama', icon: Megaphone },
+  { id: 'settings', label: 'Do‘kon sozlamalari', shortLabel: 'Sozlama', icon: Settings },
+  { id: 'reports', label: 'Hisobotlar', shortLabel: 'Hisobot', icon: BarChart3 },
 ];
 
 export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { store, activeTab, setActiveTab, resetDemoData, toast, dismissToast } = useAylo();
+  const { store, activeTab, setActiveTab, toast, dismissToast } = useAylo();
   const kpis = calcDashboardKPIs(store.campaigns, store.reservations);
-
-  const handleReset = () => {
-    const confirmed = window.confirm(
-      "Barcha o'zgarishlar o'chiriladi va DEMO namuna ma'lumotlari qayta yuklanadi. Davom etasizmi?"
-    );
-    if (confirmed) resetDemoData();
-  };
 
   return (
     <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
       {/* Desktop Left Sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-slate-200/80 bg-[#0F172A] text-white lg:flex">
         <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black ring-1 ring-white/15">
-            <img src="/logo.jpg" alt="AYLO logotipi" className="h-full w-full object-cover" />
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/15">
+            <img src="/brand/aylo-symbol.png" alt="" className="h-full w-full object-contain p-1" />
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
-              <span className="text-lg font-extrabold tracking-tight text-white">AYLO</span>
-              <span className="rounded bg-[#10B981]/20 px-1.5 py-0.5 text-[10px] font-semibold text-[#10B981]">
-                DEMO
-              </span>
+              <img src="/brand/aylo-word-dark-bg.png" alt="Aylo" className="h-5 w-auto" />
             </div>
             <p className="truncate text-[11px] text-slate-400">Team Fynora • Xorazm</p>
           </div>
         </div>
 
-        <nav className="flex-1 space-y-1.5 px-3 py-5">
+        <nav className="min-h-0 flex-1 overflow-y-auto space-y-1 px-3 py-3">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -90,25 +95,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
           })}
         </nav>
 
-        <div className="border-t border-white/10 p-4">
-          <div className="rounded-xl bg-white/5 p-3">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-semibold text-amber-300">DEMO ma'lumotlar</span>
-              <span className="h-2 w-2 rounded-full bg-[#10B981]" />
-            </div>
-            <p className="mt-1 text-[11px] leading-relaxed text-slate-400">
-              Barcha ma'lumotlar brauzerda saqlanadi. Onlayn to'lov yo'q.
-            </p>
-            <button
-              type="button"
-              onClick={handleReset}
-              className="mt-3 flex w-full items-center justify-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-2.5 py-2 text-xs font-medium text-slate-200 transition hover:bg-white/10 hover:text-white"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              Namuna ma'lumotlarga qaytarish
-            </button>
-          </div>
-        </div>
       </aside>
 
       {/* Main Content Shell */}
@@ -116,19 +102,14 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
         {/* Top Bar */}
         <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200/80 bg-white/95 px-4 backdrop-blur-sm sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-black lg:hidden">
-              <img src="/logo.jpg" alt="AYLO logotipi" className="h-full w-full object-cover" />
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#0F172A] lg:hidden">
+              <img src="/brand/aylo-symbol.png" alt="" className="h-full w-full object-contain p-1" />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <span className="text-base font-extrabold tracking-tight text-[#0F172A] lg:hidden">
-                  AYLO
-                </span>
+                <img src="/brand/aylo-word-light-bg.png" alt="Aylo" className="h-4 w-auto lg:hidden" />
                 <span className="hidden text-sm font-semibold text-slate-500 lg:inline">
                   {NAV_ITEMS.find((n) => n.id === activeTab)?.label}
-                </span>
-                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800">
-                  DEMO ma'lumotlar
                 </span>
               </div>
               <p className="hidden text-[11px] text-slate-400 sm:block">
@@ -137,15 +118,6 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleReset}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50"
-          >
-            <RotateCcw className="h-3.5 w-3.5 text-slate-500" />
-            <span className="hidden sm:inline">Namuna ma'lumotlarga qaytarish</span>
-            <span className="sm:hidden">Qaytarish</span>
-          </button>
         </header>
 
         {/* Page Container */}
@@ -156,7 +128,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
 
       {/* Mobile Bottom Tab Bar */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden">
-        <div className="grid grid-cols-4">
+        <div className="flex overflow-x-auto">
           {NAV_ITEMS.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -166,7 +138,7 @@ export const Layout: React.FC<{ children: React.ReactNode }> = ({ children }) =>
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
+                className={`relative flex min-w-16 shrink-0 flex-col items-center justify-center gap-1 py-2.5 text-[9px] sm:text-[11px] font-semibold transition-colors ${
                   active ? 'text-[#0F172A]' : 'text-slate-400 hover:text-slate-600'
                 }`}
               >

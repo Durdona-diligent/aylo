@@ -1,5 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { AyloStore, Campaign, DealMode, DiscountTier, NavTab, PickupReservation } from '../types/aylo';
+import { applySettings, expire, DEFAULTS } from '../utils/stage3';
+import type { ShopSettings } from '../types/aylo';
 import { createSeedStore, STORAGE_KEY } from '../data/seedData';
 import { generateUniqueCode, getCurrentTierInfo, sortTiers } from '../utils/finance';
 
@@ -39,6 +41,8 @@ interface AyloContextValue {
   markReservationSold: (reservationId: string) => boolean;
   markReservationCancelled: (reservationId: string) => void;
   resetDemoData: () => void;
+  saveSettings: (s: ShopSettings) => void;
+  setCampaigns: (fn: (list: Campaign[]) => Campaign[]) => void;
   toast: ToastMessage | null;
   showToast: (text: string, tone?: ToastMessage['tone']) => void;
   dismissToast: () => void;
@@ -61,7 +65,12 @@ function loadInitialStore(): AyloStore {
     }
     return {
       cashGoal: parsed.cashGoal,
-      campaigns: parsed.campaigns,
+      settings: parsed.settings,
+      campaigns: parsed.campaigns.map((c) =>
+        c.kelganSana
+          ? { ...c, yotganKun: Math.max(0, Math.floor((Date.now() - Date.parse(c.kelganSana)) / 864e5)) }
+          : c
+      ),
       reservations: parsed.reservations,
     };
   } catch {
@@ -218,7 +227,8 @@ export const AyloProvider: React.FC<{ children: React.ReactNode }> = ({ children
         tannarx: target.tannarx,
         status: 'kutilmoqda',
         createdAt: new Date().toISOString(),
-        expiresLabel: 'Muddat: 24 soat',
+        expiresLabel: `Muddat: ${store.settings?.hours ?? DEFAULTS.hours} soat`,
+        expiresAt: new Date(Date.now() + (store.settings?.hours ?? DEFAULTS.hours) * 36e5).toISOString(),
       };
 
       setStore((prev) => ({
@@ -232,13 +242,13 @@ export const AyloProvider: React.FC<{ children: React.ReactNode }> = ({ children
       showToast(`#${code} raqamli band kodi yaratildi`, 'success');
       return newRes;
     },
-    [showToast, store.campaigns, store.reservations]
+    [showToast, store.campaigns, store.reservations, store.settings]
   );
 
   const markReservationSold = useCallback(
     (reservationId: string): boolean => {
       const targetRes = store.reservations.find((r) => r.id === reservationId);
-      if (!targetRes || targetRes.status !== 'kutilmoqda') return false;
+      if (!targetRes || targetRes.status !== 'kutilmoqda' || expire([targetRes])[0] !== targetRes) return false;
 
       const targetCampaign = store.campaigns.find((c) => c.id === targetRes.campaignId);
       if (targetCampaign && targetCampaign.qoldiqSoni <= 0) {
@@ -246,7 +256,7 @@ export const AyloProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return false;
       }
 
-      setStore((prev) => ({
+      setStore((prev) => prev.reservations.find((r) => r.id === reservationId)?.status !== 'kutilmoqda' ? prev : ({
         ...prev,
         campaigns: prev.campaigns.map((c) =>
           c.id === targetRes.campaignId
@@ -254,7 +264,7 @@ export const AyloProvider: React.FC<{ children: React.ReactNode }> = ({ children
             : c
         ),
         reservations: prev.reservations.map((r) =>
-          r.id === reservationId ? { ...r, status: 'sotildi' } : r
+          r.id === reservationId ? { ...r, status: 'sotildi', soldAt: new Date().toISOString() } : r
         ),
       }));
 
@@ -293,6 +303,25 @@ export const AyloProvider: React.FC<{ children: React.ReactNode }> = ({ children
     showToast("Namuna ma'lumotlarga qaytarildi", 'info');
   }, [showToast]);
 
+  const setCampaigns = useCallback((fn: (list: Campaign[]) => Campaign[]) => {
+    setStore((prev) => ({ ...prev, campaigns: fn(prev.campaigns) }));
+  }, []);
+
+  const saveSettings = useCallback((s: ShopSettings) => {
+    setStore((prev) => applySettings(prev, s));
+    showToast('Sozlamalar saqlandi');
+  }, [showToast]);
+
+  useEffect(() => {
+    const run = () => setStore((prev) => {
+      const next = expire(prev.reservations);
+      return next === prev.reservations ? prev : { ...prev, reservations: next };
+    });
+    run();
+    const timer = window.setInterval(run, 15000);
+    return () => window.clearInterval(timer);
+  }, []);
+
   const value = useMemo(
     () => ({
       store,
@@ -308,6 +337,8 @@ export const AyloProvider: React.FC<{ children: React.ReactNode }> = ({ children
       markReservationSold,
       markReservationCancelled,
       resetDemoData,
+      saveSettings,
+      setCampaigns,
       toast,
       showToast,
       dismissToast,

@@ -41,7 +41,7 @@ const CustomTooltip: React.FC<{
           <span className="font-bold tabular-nums text-[#0F172A]">{formatSom(item.cashBack)}</span>
         </div>
         <div className="flex items-center justify-between gap-6">
-          <span className="text-slate-500">Sof foyda / zarar:</span>
+          <span className="text-slate-500">Foyda / zarar (tannarx va reklama ayirilgan):</span>
           <span
             className={`font-bold tabular-nums ${
               isLoss ? 'text-red-600' : item.profit > 0 ? 'text-emerald-600' : 'text-slate-700'
@@ -101,7 +101,7 @@ export const ScenarioChart: React.FC = () => {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#10B981]" />
-            Sof foyda
+            Foyda / zarar
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-sm bg-[#EF4444]" />
@@ -142,7 +142,7 @@ export const ScenarioChart: React.FC = () => {
               maxBarSize={54}
               fill="#0F172A"
             />
-            <Bar dataKey="profit" name="Sof foyda" radius={[8, 8, 0, 0]} maxBarSize={54}>
+            <Bar dataKey="profit" name="Foyda / zarar" radius={[8, 8, 0, 0]} maxBarSize={54}>
               {data.map((entry) => (
                 <Cell
                   key={`profit-${entry.key}`}

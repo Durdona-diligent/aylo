@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   ArrowRight,
   Banknote,
+  BrainCircuit,
   Check,
   MegaphoneOff,
   Pencil,
@@ -19,6 +20,7 @@ import {
   formatSom,
 } from '../utils/finance';
 import { HealthBadge } from '../components/StatusBadge';
+import { getTopRecommendation, RISK_LABEL } from '../utils/aiAnalysis';
 import { ScenarioChart } from '../components/ScenarioChart';
 
 export const DashboardPage: React.FC = () => {
@@ -42,6 +44,8 @@ export const DashboardPage: React.FC = () => {
     setCashGoal(numeric);
     setEditingGoal(false);
   };
+
+  const topRec = getTopRecommendation(store.campaigns);
 
   const sortedCampaigns = [...store.campaigns].sort((a, b) => b.yotganKun - a.yotganKun);
 
@@ -155,6 +159,70 @@ export const DashboardPage: React.FC = () => {
         )}
       </section>
 
+      {/* AYLO tavsiyasi: faqat haqiqiy tovar yozuvlaridan */}
+      <section
+        className={`rounded-2xl border p-5 shadow-xs ${
+          topRec?.tone === 'red'
+            ? 'border-red-200 bg-red-50/50'
+            : topRec
+            ? 'border-amber-200 bg-amber-50/50'
+            : 'border-emerald-200 bg-emerald-50/50'
+        }`}
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex items-start gap-3">
+            <span className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white text-[#0F172A] ring-1 ring-slate-200">
+              <BrainCircuit className="h-4.5 w-4.5" />
+            </span>
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                AYLO tavsiyasi
+                {topRec && (
+                  <span className="ml-2 rounded-full bg-white px-2 py-0.5 text-[10px] font-bold normal-case text-slate-700 ring-1 ring-slate-200">
+                    {RISK_LABEL[topRec.tone]}
+                  </span>
+                )}
+              </p>
+              {topRec ? (
+                <>
+                  <p className="mt-1 text-sm font-semibold text-[#0F172A]">{topRec.sentence}</p>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Muzlagan mablag‘: {formatSom(topRec.frozenCash)}. {topRec.recommendation.detail}
+                  </p>
+                  <p className="mt-1 text-[11px] text-slate-400">
+                    Omborda yotgan kunlar bo‘yicha qoida asosida. Batafsil sabablar «AI tahlil»
+                    sahifasida.
+                  </p>
+                </>
+              ) : (
+                <p className="mt-1 text-sm font-semibold text-emerald-800">
+                  Hozircha shoshilinch tavsiya yo‘q: qoldig‘i bor tovarlar tez aylanyapti.
+                </p>
+              )}
+            </div>
+          </div>
+          {topRec && (
+            <div className="flex shrink-0 flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => openCreateWithCampaign(topRec.campaign.id)}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0F172A] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[#1E293B]"
+              >
+                Aksiya sozlash
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('ai')}
+                className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-[#0F172A] transition hover:bg-slate-50"
+              >
+                AI tahlil
+              </button>
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* 4 Sharp KPI Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
@@ -200,7 +268,7 @@ export const DashboardPage: React.FC = () => {
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Sof foyda
+              Yalpi foyda
             </span>
             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-[#10B981]">
               <TrendingUp className="h-4.5 w-4.5" />
@@ -208,12 +276,26 @@ export const DashboardPage: React.FC = () => {
           </div>
           <p
             className={`mt-3 text-xl font-extrabold tracking-tight tabular-nums sm:text-2xl ${
-              kpis.sofFoyda < 0 ? 'text-red-600' : 'text-[#0F172A]'
+              kpis.yalpiFoyda < 0 ? 'text-red-600' : 'text-[#0F172A]'
             }`}
           >
-            {formatSignedSom(kpis.sofFoyda)}
+            {formatSignedSom(kpis.yalpiFoyda)}
           </p>
-          <p className="mt-1.5 text-xs text-slate-500">Tannarxdan tashqari sof daromad</p>
+          <p className="mt-1.5 text-xs text-slate-500">
+            Sotuv tushumi − tannarx
+            {kpis.yalpiMarjaPct !== null && (
+              <>
+                {' '}
+                • marja{' '}
+                <span className="font-semibold text-slate-700 tabular-nums">
+                  {kpis.yalpiMarjaPct}%
+                </span>
+              </>
+            )}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-400">
+            Ijara, soliq va boshqa xarajatlar ayirilmagan
+          </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
